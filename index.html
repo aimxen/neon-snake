@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neon Snake - Weekend Experiment</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0a0a0f; display: flex; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    #canvas { background: linear-gradient(135deg, #111, #1a1a24); box-shadow: 0 0 30px rgba(0, 255, 255, 0.1); }
+    .ui { color: #fff; text-align: center; padding: 20px; }
+    .ui h1 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(45deg, #0ff, #f0f); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .ui p { color: #888; margin-bottom: 20px; }
+    .ui button { background: #0ff; color: #0a0a0f; border: none; padding: 10px 20px; font-size: 1rem; cursor: pointer; border-radius: 4px; transition: transform 0.2s; }
+    .ui button:hover { transform: scale(1.05); }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" width="400" height="400"></canvas>
+  <div class="ui">
+    <h1>Neon Snake</h1>
+    <p>A weekend experiment with particle trails and synth soundtrack</p>
+    <button id="startBtn">Start Game</button>
+  </div>
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const startBtn = document.getElementById('startBtn');
+    const width = canvas.width;
+    const height = canvas.height;
+    
+    // Game state
+    let score = 0;
+    let highScore = parseInt(localStorage.getItem('neonSnakeHighScore') || '0');
+    let gameOver = true;
+    let particles = [];
+    
+    // Neon color palette
+    const colors = ['#0ff', '#f0f', '#f09', '#9ff'];
+    
+    // Resize canvas
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    
+    // Player
+    const player = {
+      x: width / 2,
+      y: height / 2,
+      radius: 15,
+      velocity: { x: 0, y: 0 }
+    };
+    
+    // Food
+    let food = { x: 0, y: 0 };
+    
+    // Input
+    const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
+    document.addEventListener('keydown', (e) => { if(keys.hasOwnProperty(e.key)) keys[e.key] = true; });
+    document.addEventListener('keyup', (e) => { if(keys.hasOwnProperty(e.key)) keys[e.key] = false; });
+    
+    // Start game
+    startBtn.addEventListener('click', () => {
+      startBtn.style.display = 'none';
+      gameOver = false;
+      spawnFood();
+    });
+    
+    // Spawn food
+    function spawnFood() {
+      food = {
+        x: Math.floor(Math.random() * (width - 30)) + 15,
+        y: Math.floor(Math.random() * (height - 30)) + 15
+      };
+    }
+    
+    // Update
+    function update() {
+      if (gameOver) return;
+      
+      // Movement
+      if (keys.ArrowUp) player.velocity.y = -2;
+      else if (keys.ArrowDown) player.velocity.y = 2;
+      else player.velocity.y = 0;
+      
+      if (keys.ArrowLeft) player.velocity.x = -2;
+      else if (keys.ArrowRight) player.velocity.x = 2;
+      else player.velocity.x = 0;
+      
+      player.x += player.velocity.x;
+      player.y += player.velocity.y;
+      
+      // Wall collision
+      if (player.x - player.radius < 0 || player.x + player.radius > width ||
+          player.y - player.radius < 0 || player.y + player.radius > height) {
+        gameOver = true;
+        startBtn.style.display = 'block';
+        if (score > highScore) {
+          highScore = score;
+          localStorage.setItem('neonSnakeHighScore', String(highScore));
+        }
+      }
+      
+      // Food collision
+      const dist = Math.hypot(player.x - food.x, player.y - food.y);
+      if (dist < player.radius + 10) {
+        score++;
+        spawnFood();
+      }
+    }
+    
+    // Draw
+    function draw() {
+      // Clear
+      ctx.fillStyle = '#0a0a0f';
+      ctx.fillRect(0, 0, width, height);
+      
+      // Draw particles trail (simple)
+      if (particles.length > 50) particles.shift();
+      particles.push({ x: player.x, y: player.y, age: 0 });
+      
+      // Draw player
+      ctx.fillStyle = '#0ff';
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Draw food
+      ctx.fillStyle = '#f09';
+      ctx.beginPath();
+      ctx.arc(food.x, food.y, 10, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Draw score
+      ctx.fillStyle = '#fff';
+      ctx.font = '20px Segoe UI';
+      ctx.fillText(`Score: ${score}`, 10, 30);
+      ctx.fillText(`High Score: ${highScore}`, 10, 60);
+    }
+    
+    // Game loop
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+    
+    loop();
+  </script>
+</body>
+</html>
